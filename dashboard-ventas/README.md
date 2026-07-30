@@ -1,4 +1,4 @@
-# 📊 Dashboard Ejecutivo de Ventas — Beauty Inc. (proyecto personal)
+# 📊 Desempeño Comercial XYZ (proyecto personal)
 
 > ⚠️ **Proyecto personal con datos ficticios.** No corresponde a una empresa real ni a un trabajo remunerado — es un caso de estudio que armé para practicar y mostrar mi forma de trabajar con Power BI: modelado de datos, DAX y diseño de dashboards ejecutivos.
 
@@ -11,15 +11,13 @@
 
 ## El problema
 
-Simulé el caso de una empresa de venta de productos de belleza con operación en varios países y canales de envío, que necesita un **panel ejecutivo** para responder rápido:
+Simulé el caso de una empresa con operación comercial en varios países y mercados, que necesita un **panel ejecutivo** para responder rápido:
 
-- ¿Cuánto vendimos (neto) y cuánto margen dejó eso?
-- ¿Cuántos pedidos procesamos?
+- ¿Cuánto vendimos y cuánta utilidad/margen dejó eso?
+- ¿Cuántas órdenes procesamos?
 - ¿Estamos mejor o peor que el año anterior?
 - ¿Cómo viene la tendencia mes a mes?
-- ¿Quiénes son nuestros clientes más importantes?
-
-Con la posibilidad de filtrar todo por fecha, país y canal de envío.
+- ¿Cómo se distribuye el negocio por región, segmento y país?
 
 ## Qué construí
 
