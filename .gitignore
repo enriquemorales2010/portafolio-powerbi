@@ -2,5 +2,6 @@
 # y solo se permite explícitamente lo que va al portafolio.
 *
 !.gitignore
+!*/
 !README.md
-!Captura.jpg
+!captura.jpg
