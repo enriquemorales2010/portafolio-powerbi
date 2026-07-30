@@ -1,0 +1,6 @@
+# Control total de lo que se comparte: se ignora todo por defecto
+# y solo se permite explícitamente lo que va al portafolio.
+*
+!.gitignore
+!README.md
+!Captura.jpg
