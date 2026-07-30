@@ -36,46 +36,36 @@ Simulé el caso de una empresa con operación comercial en varios países y merc
 - Tabla `CALENDARIO` (tabla de fechas calculada con DAX, con jerarquía año/mes)
 - Tabla `Medidas` separada, con todas las medidas DAX centralizadas y nombradas en español
 
-> 📝 *Las dos secciones técnicas de abajo (medidas DAX y el bug resuelto) son de un ejercicio de práctica que hice sobre el mismo tipo de dataset — este dashboard lo armé yo por mi cuenta de principio a fin, así que todavía voy a revisar y actualizar esta parte para que refleje exactamente las medidas reales de este archivo.*
-
-**Medidas DAX** (ejemplo del patrón que uso, formato de moneda consistente en todas):
+**Medidas DAX** (las 4 que arman las tarjetas KPI de la página Home):
 
 ```dax
-Ventas Netas = SUM(ventas[Ventas]) / 100
+Ventas = SUM(ventas[Ventas])
 
-Margen = SUM(ventas[Utilidad]) / 100
-
-Cantidad de Pedidos = DISTINCTCOUNT(ventas[IDPedido])
-
-Ventas Año Anterior =
-    CALCULATE([Ventas Netas], SAMEPERIODLASTYEAR(CALENDARIO[Date]))
-
-Variación Interanual % =
-    DIVIDE([Ventas Netas] - [Ventas Año Anterior], [Ventas Año Anterior])
-
-Ventas Netas Top 10 Clientes =
-    VAR RankCliente = RANKX(ALL(ventas[Cliente]), [Ventas Netas], , DESC, DENSE)
-    RETURN IF(RankCliente <= 10, [Ventas Netas])
-```
-
-La última medida es la que uso para el ranking: en vez de armar un filtro de "Top N" a mano en el visual, la medida devuelve `BLANK()` para cualquier cliente fuera del top 10. Power BI no dibuja categorías en blanco por defecto, así que el gráfico de barras se filtra solo — y sigue funcionando bien aunque el usuario cambie los segmentadores de país o canal.
-
-## Un bug que encontré y resolví (en el ejercicio de práctica)
-
-El modelo ya traía dos medidas (`CY Sales` / `PY Sales`) para comparar año actual vs. año anterior. Al armar la tarjeta con estos valores, **aparecían en blanco**.
-
-Diagnostiqué la causa revisando directamente el CSV de origen: la tabla `CALENDARIO` se genera con `CALENDAR(fecha_inicio, MAX(ventas[FechaEnvio]))` — o sea, su límite superior lo marca la **fecha de envío** más tardía. Pero el último **pedido** real había sido varios días antes que el último envío. Resultado: la medida calculaba el "año actual" como el año del envío más tardío, un año en el que **no existía ni un solo pedido** — y `SUM` sobre cero filas devuelve `BLANK` en DAX, no `$0`.
-
-La solución fue anclar el "año actual" a la fecha de pedido real en vez del rango del calendario:
-
-```dax
-CY Sales =
-    VAR UltimaFechaPedido =
-        CALCULATE(MAX(ventas[FechaPedido]), REMOVEFILTERS(ventas), REMOVEFILTERS(CALENDARIO))
-    VAR UltimoAnio = YEAR(UltimaFechaPedido)
+Ventas CY =
+    VAR UltimoAnio = MAX(CALENDARIO[AÑO])
     RETURN
-        CALCULATE([Ventas], REMOVEFILTERS(CALENDARIO), CALENDARIO[AÑO] = UltimoAnio)
+    CALCULATE([Ventas]; REMOVEFILTERS(CALENDARIO); CALENDARIO[AÑO] = UltimoAnio)
+
+Ventas PY =
+    VAR UltimoAnio = MAX(CALENDARIO[AÑO])
+    RETURN
+    CALCULATE([Ventas]; REMOVEFILTERS(CALENDARIO); CALENDARIO[AÑO] = UltimoAnio - 1)
+
+ventas CY Txt =
+    VAR CY = [Ventas CY]
+    VAR PY = [Ventas PY]
+    VAR Flecha = IF(CY >= PY; UNICHAR(9650); UNICHAR(9660))
+    VAR Txt =
+        IF(
+            ABS(CY) >= 1000000;
+            "$" & FORMAT(CY / 1000000; "0.00") & " mill.";
+            "$" & FORMAT(CY / 1000; "0.00") & " mil"
+        )
+    RETURN Txt & " " & Flecha
 ```
+
+- `Ventas CY` / `Ventas PY` calculan el total del año más reciente y del año anterior. El `REMOVEFILTERS(CALENDARIO)` hace que siempre muestren el año completo, sin importar qué filtro de fecha tenga aplicado el resto del informe.
+- `ventas CY Txt` es la que arma el texto que se ve debajo de cada tarjeta ("Ventas CY $2.19 mill. ▲"): es una medida de **texto**, no numérica. Compara `CY` contra `PY` para decidir la flecha con `UNICHAR(9650)`/`UNICHAR(9660)` (▲/▼), y aplica un formato que cambia solo entre "mill." y "mil" según el tamaño del número. Así evito tener un visual aparte para el número y otro para la flecha — es un solo string dinámico.
 
 ## Stack
 
